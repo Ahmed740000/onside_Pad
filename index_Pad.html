@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ON SIDE | قارئ بصمة الدراعات (WebHID)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --input: #0f172a;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Cairo', system-ui, sans-serif;
+      background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.14), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.12), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+    .brand {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+    .brand span { color: var(--primary); }
+    .sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 12px;
+      border: none;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.32);
+    }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-secondary {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-top: 10px;
+      font-size: 13px;
+      padding: 9px 14px;
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .alert {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.6;
+      text-align: right;
+    }
+    .alert-info { background: rgba(56, 189, 248, 0.13); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .alert-success { background: rgba(16, 185, 129, 0.14); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .alert-danger { background: rgba(239, 68, 68, 0.14); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.4); }
+    .alert-warning { background: rgba(245, 158, 11, 0.14); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.4); }
+    .result-box {
+      margin-top: 18px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: right;
+    }
+    .mac-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      direction: ltr;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: var(--primary);
+      text-align: center;
+      padding: 10px;
+      margin: 8px 0 12px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px dashed rgba(16, 185, 129, 0.45);
+      border-radius: 10px;
+      user-select: all;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    .meta-row:last-child { border-bottom: none; }
+    .meta-label { color: var(--muted); }
+    .hidden { display: none !important; }
+    .note {
+      margin-top: 16px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">ON <span>SIDE</span></div>
+    <div class="sub">قارئ بصمة الدراعات (PS4 / PS5) عبر كابل USB</div>
+
+    <div id="unsupported-box" class="alert alert-danger hidden">
+      المتصفح الحالي لا يدعم ميزة WebHID. يرجى فتح الصفحة من متصفح <b>Google Chrome</b> أو <b>Microsoft Edge</b> على الكمبيوتر.
+    </div>
+
+    <button type="button" id="btn-read" class="btn btn-primary" onclick="readControllerFingerprint()">
+      🎮 قراءة بصمة الدراع (USB)
+    </button>
+
+    <div id="status-box" class="alert alert-info hidden"></div>
+
+    <div id="result-box" class="result-box hidden">
+      <div style="font-size:12px;color:var(--muted);text-align:center">البصمة الفريدة للدراع (Bluetooth MAC Address)</div>
+      <div id="res-mac" class="mac-display">--:--:--:--:--:--</div>
+      <div class="meta-row"><span class="meta-label">الموديل:</span><b id="res-model">-</b></div>
+      <div class="meta-row"><span class="meta-label">اسم الجهاز:</span><b id="res-name" dir="ltr">-</b></div>
+      <div class="meta-row"><span class="meta-label">معرّف الهاردوير:</span><b id="res-ids" dir="ltr">-</b></div>
+      <button type="button" class="btn btn-secondary" onclick="copyMac()">📋 نسخ البصمة (MAC)</button>
+    </div>
+
+    <div class="note">
+      تأكد من توصيل الدراع بالكمبيوتر عن طريق <b>كابل USB</b> (وليس بلوتوث) ثم اضغط الزرار واختر الدراع من القائمة.
+    </div>
+  </div>
+
+  <script>
+    const SONY_VID = 0x054C;
+    const KNOWN_PRODUCTS = {
+      0x05C4: { label: "PS4 DualShock 4 (v1)", reports: [0x12, 0x81] },
+      0x09CC: { label: "PS4 DualShock 4 (v2)", reports: [0x12, 0x81] },
+      0x0BA0: { label: "PS4 Wireless Adapter", reports: [0x12] },
+      0x0CE6: { label: "PS5 DualSense", reports: [0x09] },
+      0x0DF2: { label: "PS5 DualSense Edge", reports: [0x09] }
+    };
+
+    let lastMac = "";
+
+    window.addEventListener("DOMContentLoaded", function() {
+      if (!("hid" in navigator)) {
+        document.getElementById("unsupported-box").classList.remove("hidden");
+        document.getElementById("btn-read").disabled = true;
+        document.getElementById("btn-read").style.opacity = "0.5";
+      }
+    });
+
+    function showStatus(msg, type) {
+      const box = document.getElementById("status-box");
+      box.className = "alert alert-" + (type || "info");
+      box.innerHTML = msg;
+      box.classList.remove("hidden");
+    }
+
+    function toHex2(num) {
+      return Number(num).toString(16).toUpperCase().padStart(2, "0");
+    }
+
+    function extractMacFromReport(dataView, startOffset) {
+      if (!dataView || dataView.byteLength < startOffset + 6) return null;
+      const bytes = [];
+      for (let i = startOffset + 5; i >= startOffset; i--) {
+        bytes.push(toHex2(dataView.getUint8(i)));
+      }
+      const mac = bytes.join(":");
+      if (mac === "00:00:00:00:00:00" || mac === "FF:FF:FF:FF:FF:FF") return null;
+      return mac;
+    }
+
+    async function readControllerFingerprint() {
+      const resBox = document.getElementById("result-box");
+      resBox.classList.add("hidden");
+
+      if (!("hid" in navigator)) {
+        showStatus("المتصفح لا يدعم WebHID. استخدم Chrome أو Edge.", "danger");
+        return;
+      }
+
+      try {
+        showStatus("اختر الدراع المتوصل بالكابل من نافذة المتصفح ثم اضغط Connect...", "info");
+
+        const devices = await navigator.hid.requestDevice({
+          filters: [{ vendorId: SONY_VID }]
+        });
+
+        if (!devices || devices.length === 0) {
+          showStatus("لم يتم اختيار أي دراع.", "warning");
+          return;
+        }
+
+        const device = devices[0];
+        if (!device.opened) {
+          await device.open();
+        }
+
+        const known = KNOWN_PRODUCTS[device.productId];
+        const reportIds = known ? known.reports : [0x09, 0x12, 0x81];
+        let mac = null;
+        let usedReport = null;
+
+        for (let i = 0; i < reportIds.length; i++) {
+          const rid = reportIds[i];
+          try {
+            const view = await device.receiveFeatureReport(rid);
+            // In WebHID, byte 0 is the reportId itself; MAC is bytes 1..6 (reversed)
+            const candidate = extractMacFromReport(view, 1) || extractMacFromReport(view, 0);
+            if (candidate) {
+              mac = candidate;
+              usedReport = "0x" + toHex2(rid);
+              break;
+            }
+          } catch (e) {
+            // Try next report ID
+          }
+        }
+
+        const vidHex = "0x" + device.vendorId.toString(16).toUpperCase().padStart(4, "0");
+        const pidHex = "0x" + device.productId.toString(16).toUpperCase().padStart(4, "0");
+        const modelLabel = known ? known.label : ("Sony HID Controller (" + pidHex + ")");
+
+        try { await device.close(); } catch (e) {}
+
+        if (!mac) {
+          showStatus(
+            "تم التعرف على الدراع (" + (device.productName || modelLabel) + ") لكن تعذر قراءة الـ MAC Address.<br>" +
+            "تأكد إنه متوصل <b>بكابل USB</b> مش بلوتوث، أو إنه دراع أصلي (بعض الدراعات الكوبي بتمنع قراءة الـ MAC).",
+            "warning"
+          );
+          notifyOpener({
+            type: "ONSIDE_HID_RESULT",
+            success: false,
+            message: "تعذر قراءة الـ MAC Address — تأكد من توصيل الكابل أو أصالة الدراع.",
+            productName: device.productName || "",
+            vendorId: vidHex,
+            productId: pidHex
+          });
+          return;
+        }
+
+        lastMac = mac;
+        document.getElementById("res-mac").textContent = mac;
+        document.getElementById("res-model").textContent = modelLabel + (usedReport ? (" (" + usedReport + ")") : "");
+        document.getElementById("res-name").textContent = device.productName || "-";
+        document.getElementById("res-ids").textContent = vidHex + " : " + pidHex;
+        resBox.classList.remove("hidden");
+
+        showStatus("تمت قراءة بصمة الدراع بنجاح! ✅", "success");
+
+        // If opened as a popup from ON SIDE POS, send the result back automatically
+        notifyOpener({
+          type: "ONSIDE_HID_RESULT",
+          success: true,
+          mac: mac,
+          modelLabel: modelLabel,
+          productName: device.productName || modelLabel,
+          vendorId: vidHex,
+          productId: pidHex
+        });
+
+      } catch (err) {
+        showStatus("حدث خطأ أثناء القراءة: " + err.message, "danger");
+      }
+    }
+
+    function notifyOpener(payload) {
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage(payload, "*");
+          if (payload.success) {
+            setTimeout(function() { window.close(); }, 900);
+          }
+        }
+      } catch (e) {}
+    }
+
+    function copyMac() {
+      if (!lastMac) return;
+      navigator.clipboard.writeText(lastMac).then(function() {
+        showStatus("تم نسخ البصمة: " + lastMac, "success");
+      }).catch(function() {
+        prompt("انسخ البصمة:", lastMac);
+      });
+    }
+  </script>
+</body>
+</html>
